@@ -44,7 +44,7 @@ function showCurrent(){
  if(target) target.focus();
 }
 function nextStudent(){
- if(currentRow<rows.length-1){currentRow++;voiceStep=0;showCurrent();status.textContent='Élève '+(currentRow+1)+' : dicte le nom, le prénom, puis la date de naissance.';}
+ if(currentRow<rows.length-1){currentRow++;voiceStep=0;showCurrent();if(rec&&listening){rec.lang='ar-SA';try{rec.stop();}catch(e){}}status.textContent='Élève '+(currentRow+1)+' : dicte le nom et le prénom en arabe, puis la date en français.';}
  else status.textContent='Les 30 lignes sont atteintes.';
 }
 function setCell(col,value){

@@ -1,47 +1,67 @@
 <!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#10243b"><title>Tableau vocal des notes</title>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tableau vocal des élèves</title>
 <style>
-:root{--navy:#081426;--panel:#11233d;--gold:#e5bd68;--txt:#f5f7fb}*{box-sizing:border-box}
-body{margin:0;background:var(--navy);color:var(--txt);font:16px Arial,sans-serif}
-header{padding:22px 16px;text-align:center;background:var(--panel);border-bottom:2px solid var(--gold)}
-h1{margin:0;color:var(--gold);font-size:25px}header p{margin:8px 0 0;color:#d5deeb}
-main{max-width:1200px;margin:auto;padding:16px}.actions{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
-button{border:0;border-radius:10px;padding:12px 16px;font-weight:bold;cursor:pointer;background:var(--gold);color:#152238}
-button.secondary{background:#233b5b;color:white;border:1px solid var(--gold)}
-#status{padding:12px;background:#162b47;border-radius:10px;margin:12px 0;line-height:1.5}
-#heard{color:var(--gold);font-weight:bold}.tablewrap{overflow:auto;border-radius:10px;background:var(--panel)}
-table{border-collapse:collapse;width:100%;min-width:850px}th,td{padding:9px;border:1px solid #38506e;text-align:center}
-th{background:#1b3556;color:var(--gold);position:sticky;top:0}td input{width:100%;min-width:65px;background:#081426;color:white;border:1px solid #607895;border-radius:6px;padding:8px;text-align:center}
-td input.name{min-width:130px;text-align:left}.avg{font-weight:bold;color:var(--gold)}
-.note{font-size:13px;color:#c4d0df;line-height:1.5;margin-top:14px}
-@media(max-width:600px){h1{font-size:21px}main{padding:10px}button{flex:1}}
-</style></head><body>
-<header><h1>🎤 Tableau vocal des notes</h1><p>Production orale · Production écrite · Lecture · Écriture · Composition</p></header>
-<main>
-<div class="actions"><button id="start">🎙️ Commencer la dictée</button><button id="stop" class="secondary">Arrêter</button><button id="export" class="secondary">Télécharger Excel (CSV)</button><button id="clear" class="secondary">Effacer les notes</button></div>
-<div id="status">Prêt. Appuie sur « Commencer la dictée » et autorise le microphone.<br><span id="heard">La dictée apparaîtra ici.</span></div>
-<div class="tablewrap"><table id="grades"><thead><tr><th>Élève</th><th>Production orale /10</th><th>Production écrite /10</th><th>Lecture /10</th><th>Écriture /10</th><th>Composition /10</th><th>Moyenne /10</th></tr></thead><tbody></tbody></table></div>
-<p class="note"><b>Pour dicter :</b> dis par exemple « Amine, production orale, 8 » ou « Sara, lecture, 9 ». Le nom doit déjà être inscrit dans la première colonne. Tu peux aussi remplir les cases directement. La reconnaissance vocale nécessite une connexion Internet et un navigateur compatible, par exemple Google Chrome, avec autorisation du microphone.</p>
-</main>
+:root{--bg:#081426;--panel:#11233d;--gold:#e5bd68;--text:#f4f6fa}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px Arial,sans-serif;padding:16px}
+h1{color:var(--gold);font-size:23px;margin:4px 0 8px}p{color:#cbd5e1}
+.top{background:var(--panel);padding:16px;border:1px solid #29415f;border-radius:14px;margin-bottom:14px}
+button{background:var(--gold);color:#081426;border:0;border-radius:9px;padding:11px 15px;font-weight:bold;margin:5px 5px 5px 0}
+#status{font-size:14px;color:#e5bd68;margin-top:8px}
+.wrap{overflow:auto;background:var(--panel);border-radius:12px}
+table{border-collapse:collapse;min-width:1050px;width:100%}th,td{border:1px solid #344963;padding:7px;text-align:left}
+th{background:#1b3556;color:var(--gold);position:sticky;top:0}
+input{width:100%;min-width:95px;background:#f8fafc;color:#111827;border:1px solid #94a3b8;border-radius:5px;padding:7px}
+td:nth-child(3) input{min-width:135px}td:last-child input{min-width:180px}
+.small{font-size:12px;color:#cbd5e1}
+</style></head>
+<body>
+<h1>Tableau vocal des élèves</h1>
+<div class="top">
+<p>Dicte une commande comme : « Benali Ahmed, production orale 8 » ou « Benali Ahmed, lecture 7,5 ».</p>
+<button id="start">🎤 Commencer à dicter</button><button id="stop">Arrêter</button>
+<button id="csv">Télécharger le tableau (CSV Excel)</button>
+<div id="status">Microphone non démarré.</div>
+<p class="small">La saisie vocale dépend de la compatibilité du navigateur et fonctionne généralement mieux avec Chrome/Edge sur une page HTTPS. Autorise le microphone.</p>
+</div>
+<div class="wrap"><table id="grid"><thead><tr>
+<th>Nom</th><th>Prénom</th><th>Date de naissance</th><th>Production orale /10</th><th>Lecture /10</th><th>Production écrite /10</th><th>Note de la composition /10</th><th>Appréciation</th>
+</tr></thead><tbody></tbody></table></div>
 <script>
-const cols=['oral','ecrit','lecture','ecriture','composition'];const labels={'production orale':'oral','oral':'oral','production écrite':'ecrit','production ecrite':'ecrit','écrit':'ecrit','ecrit':'ecrit','lecture':'lecture','écriture':'ecriture','ecriture':'ecriture','composition':'composition'};
-const tbody=document.querySelector('tbody');
-for(let i=0;i<30;i++){let tr=document.createElement('tr');tr.innerHTML='<td><input class="name" aria-label="Nom élève '+(i+1)+'" placeholder="Élève '+(i+1)+'"></td>'+cols.map(c=>'<td><input type="number" min="0" max="10" step="0.5" data-col="'+c+'" aria-label="'+c+'"></td>').join('')+'<td class="avg">—</td>';tbody.appendChild(tr)}
-function update(){document.querySelectorAll('#grades tbody tr').forEach(tr=>{let vals=cols.map(c=>tr.querySelector('[data-col="'+c+'"]').value).filter(v=>v!=='').map(Number);tr.querySelector('.avg').textContent=vals.length?(vals.reduce((a,b)=>a+b,0)/vals.length).toFixed(2).replace('.',','):'—';});save()}
-function save(){try{localStorage.setItem('tableauVocalNotes',JSON.stringify([...tbody.rows].map(r=>[r.querySelector('.name').value,...cols.map(c=>r.querySelector('[data-col="'+c+'"]').value)])))}catch(e){}}
-function restore(){try{let d=JSON.parse(localStorage.getItem('tableauVocalNotes')||'[]');d.forEach((a,i)=>{let r=tbody.rows[i];if(r){r.querySelector('.name').value=a[0]||'';cols.forEach((c,j)=>r.querySelector('[data-col="'+c+'"]').value=a[j+1]||'')}})}catch(e){}update()}
-tbody.addEventListener('input',update);restore();
-const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null;
-function norm(s){return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim()}
-if(Speech){rec=new Speech();rec.lang='fr-FR';rec.continuous=true;rec.interimResults=false;rec.onresult=e=>{let t=e.results[e.results.length-1][0].transcript;document.getElementById('heard').textContent='Entendu : « '+t+' »';applyVoice(t)};rec.onerror=e=>{document.getElementById('status').firstChild.textContent='Micro : '+e.error+'. Vérifie l’autorisation du microphone et la connexion. ';};rec.onend=()=>{document.getElementById('status').firstChild.textContent='Dictée arrêtée. ';};}
-function applyVoice(text){let n=norm(text);let scoreMatch=n.match(/(?:^| )(10|[0-9](?:[.,][0-9])?)(?:$| )/);if(!scoreMatch)return;let score=Number(scoreMatch[1].replace(',','.'));if(score<0||score>10)return;
-let key=Object.keys(labels).sort((a,b)=>b.length-a.length).find(k=>n.includes(norm(k)));if(!key)return;
-let namePart=n.replace(norm(key),'').replace(scoreMatch[0].trim(),'').trim();let row=[...tbody.rows].find(r=>norm(r.querySelector('.name').value)===namePart);
-if(!row){document.getElementById('status').firstChild.textContent='Nom non trouvé : « '+namePart+' ». Inscris d’abord le nom dans le tableau. ';return}
-row.querySelector('[data-col="'+labels[key]+'"]').value=score;update();document.getElementById('status').firstChild.textContent='Note enregistrée : '+namePart+' — '+key+' : '+score+'/10. ';}
-document.getElementById('start').onclick=()=>{if(!rec){alert('La reconnaissance vocale n’est pas disponible dans ce navigateur. Essaie Google Chrome.');return}try{rec.start();document.getElementById('status').firstChild.textContent='Écoute en cours… ';}catch(e){}};
-document.getElementById('stop').onclick=()=>{if(rec)rec.stop()};
-document.getElementById('clear').onclick=()=>{if(confirm('Effacer toutes les notes et tous les noms ?')){tbody.querySelectorAll('input').forEach(x=>x.value='');update()}};
-document.getElementById('export').onclick=()=>{let rows=[['Élève','Production orale /10','Production écrite /10','Lecture /10','Écriture /10','Composition /10','Moyenne /10'],... [...tbody.rows].map(r=>[r.querySelector('.name').value,...cols.map(c=>r.querySelector('[data-col="'+c+'"]').value),r.querySelector('.avg').textContent])];let csv='\ufeff'+rows.map(a=>a.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\r\n');let blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='tableau-des-notes.csv';a.click();URL.revokeObjectURL(a.href)};
+const body=document.querySelector('#grid tbody');
+for(let i=0;i<30;i++){let tr=document.createElement('tr');['Nom','Prénom','Date','Oral','Lecture','Écrit','Composition','Appréciation'].forEach((x,j)=>{let td=document.createElement('td'),inp=document.createElement('input');inp.setAttribute('aria-label',x);if(j===2)inp.placeholder='JJ/MM/AAAA';if(j>=3&&j<=6){inp.type='number';inp.min=0;inp.max=10;inp.step='0.5'}td.appendChild(inp);tr.appendChild(td)});body.appendChild(tr)}
+const status=document.querySelector('#status');
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null;
+function norm(s){return s.toLocaleLowerCase('fr-FR').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim()}
+function handle(s){
+ const t=norm(s); const match=t.match(/(production orale|oral|lecture|production ecrite|ecrit|composition)\s*(?:note\s*)?([0-9]{1,2}(?:[,.][0-9]+)?)/);
+ if(!match){status.textContent='Entendu : « '+s+' ». Ajoute le nom, puis la matière et la note.';return}
+ const name=t.slice(0,match.index).trim();
+ const labels={'production orale':3,'oral':3,'lecture':4,'production ecrite':5,'ecrit':5,'composition':6};
+ let row=[...body.rows].find(r=>{let n=norm(r.cells[0].querySelector('input').value+' '+r.cells[1].querySelector('input').value);return name && n && (n.includes(name)||name.includes(n))});
+ if(!row){row=[...body.rows].find(r=>r.cells[0].querySelector('input').value||r.cells[1].querySelector('input').value); }
+ if(!row){status.textContent='Aucune ligne disponible.';return}
+ const val=Number(match[2].replace(',','.'));
+ if(val>10){status.textContent='La note doit être entre 0 et 10.';return}
+ row.cells[labels[match[1]]].querySelector('input').value=val;
+ status.textContent='Note enregistrée : '+s;
+}
+if(!SR){status.textContent='La reconnaissance vocale n’est pas disponible dans ce navigateur. Essaie Google Chrome.'}
+else{
+ rec=new SR();rec.lang='fr-FR';rec.continuous=true;rec.interimResults=false;
+ rec.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++)if(e.results[i].isFinal)handle(e.results[i][0].transcript)};
+ rec.onerror=e=>status.textContent='Microphone : '+e.error+'. Vérifie l’autorisation.';
+ rec.onend=()=>{if(status.textContent==='Écoute en cours…')status.textContent='Écoute arrêtée.'};
+}
+document.querySelector('#start').onclick=()=>{if(rec){rec.start();status.textContent='Écoute en cours…'}};
+document.querySelector('#stop').onclick=()=>{if(rec)rec.stop()};
+document.querySelector('#csv').onclick=()=>{
+ const rows=[...document.querySelectorAll('#grid tr')].map(r=>[...r.querySelectorAll('th,input')].map(x=>'"'+(x.value??x.textContent).replace(/"/g,'""')+'"').join(';'));
+ const blob=new Blob(['\ufeff'+rows.join('\r\n')],{type:'text/csv;charset=utf-8'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Tableau_des_eleves.csv';a.click();URL.revokeObjectURL(a.href);
+};
 </script></body></html>

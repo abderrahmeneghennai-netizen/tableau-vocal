@@ -54,12 +54,19 @@ function setCell(col,value){
  input.dispatchEvent(new Event('input',{bubbles:true}));
 }
 function numberValue(s){
- const v=norm(s).replace(/^(?:est|de|a|à)\s+/,'').trim();
- const words={'zero':0,'zéro':0,'un':1,'une':1,'deux':2,'trois':3,'quatre':4,'cinq':5,'six':6,'sept':7,'huit':8,'neuf':9,'dix':10};
- if(/^\d{1,2}(?:[,.]\d+)?$/.test(v))return Number(v.replace(',','.'));
- if(words[v]!==undefined)return words[v];
- const m=v.match(/^(un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix)\s+virgule\s+(cinq)$/);
- if(m)return words[m[1]]+0.5;
+ const v=norm(s);
+ const digits=v.match(/(?:^|\\s)(10|[0-9](?:[,.][0-9]+)?)(?:\\s|$)/);
+ if(digits)return Number(digits[1].replace(',','.'));
+ const words={'zero':0,'un':1,'une':1,'deux':2,'trois':3,'quatre':4,'cinq':5,'six':6,'sept':7,'huit':8,'neuf':9,'dix':10};
+ const tokens=v.split(' ');
+ for(let i=0;i<tokens.length;i++){
+   if(words[tokens[i]]!==undefined){
+     let n=words[tokens[i]];
+     if(tokens[i+1]==='virgule' && (tokens[i+2]==='cinq'||tokens[i+2]==='demi'||tokens[i+2]==='demie')) n+=0.5;
+     else if(tokens[i+1]==='et' && (tokens[i+2]==='demi'||tokens[i+2]==='demie')) n+=0.5;
+     return n;
+   }
+ }
  return NaN;
 }
 function appreciation(){

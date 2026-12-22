@@ -76,30 +76,31 @@ function numberValue(s){
  return NaN;
 }
 function formatBirthDate(raw){
- let s=String(raw).toLocaleLowerCase('fr-FR').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/œ/g,'oe').trim();
- // Le moteur vocal peut entendre « un œuf 86 » au lieu de « 1 9 86 ».
- s=s.replace(/oeuf/g,'neuf');
- const digits=s.match(/\\d+/g)||[];
+ let s=String(raw).toLocaleLowerCase('fr-FR').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/œ/g,'oe').trim();
+ // Corrige notamment la transcription vocale « un œuf 86 » en « 1 9 86 ».
+ s=s.replace(/\boeuf\b/g,'neuf');
+ const digits=s.match(/\d+/g)||[];
  let day,month,year;
  if(digits.length>=3){
    [day,month,year]=digits;
  }else{
-   const words=s.replace(/quatre vingt six|quatre-vingt-six/g,'86')
-     .replace(/quatre vingt/g,'80')
-     .replace(/mille neuf cent/g,'19')
-     .replace(/dix neuf/g,'19')
-     .replace(/zero/g,'0')
-     .replace(/un(e)?/g,'1')
-     .replace(/deux/g,'2').replace(/trois/g,'3')
-     .replace(/quatre/g,'4').replace(/cinq/g,'5')
-     .replace(/six/g,'6').replace(/sept/g,'7')
-     .replace(/huit/g,'8').replace(/neuf/g,'9')
+   const words=s
+     .replace(/\bquatre[\s-]+vingt[\s-]+six\b/g,'86')
+     .replace(/\bquatre[\s-]+vingt\b/g,'80')
+     .replace(/\bmille neuf cent\b/g,'19')
+     .replace(/\bdix neuf\b/g,'19')
+     .replace(/\bz[eé]ro\b/g,'0')
+     .replace(/\bun(e)?\b/g,'1')
+     .replace(/\bdeux\b/g,'2').replace(/\btrois\b/g,'3')
+     .replace(/\bquatre\b/g,'4').replace(/\bcinq\b/g,'5')
+     .replace(/\bsix\b/g,'6').replace(/\bsept\b/g,'7')
+     .replace(/\bhuit\b/g,'8').replace(/\bneuf\b/g,'9')
      .replace(/[^0-9]+/g,' ').trim();
-   const nums=words.split(/\\s+/).filter(Boolean);
+   const nums=words.split(/\s+/).filter(Boolean);
    if(nums.length>=3)[day,month,year]=nums;
  }
  if(!day||!month||!year)return String(raw).trim();
- day=day.padStart(2,'0');month=month.padStart(2,'0');
+ day=day.padStart(2,'0'); month=month.padStart(2,'0');
  if(year.length===2){const y=Number(year);year=String(y>=30?1900+y:2000+y);}
  if(day.length!==2||month.length!==2||year.length!==4)return String(raw).trim();
  return day+'/'+month+'/'+year;

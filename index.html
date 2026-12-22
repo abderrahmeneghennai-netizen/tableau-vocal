@@ -54,11 +54,11 @@ function setCell(col,value){
  input.dispatchEvent(new Event('input',{bubbles:true}));
 }
 function numberValue(s){
- const v=norm(s).replace(/^(?:est|de|a|à)\\s+/,'').trim();
- const words={'zero':0,'zéro':0,'un':1,'une':1,'deux':2,'trois':3,'quatre':4,'cinq':5,'six':6,'sept':7,'huit':8,'neuf':9,'dix':10,'demi':0.5,'demie':0.5};
- if(/^\\d{1,2}(?:[,.]\\d+)?$/.test(v))return Number(v.replace(',','.'));
+ const v=norm(s).replace(/^(?:est|de|a|à)\s+/,'').trim();
+ const words={'zero':0,'zéro':0,'un':1,'une':1,'deux':2,'trois':3,'quatre':4,'cinq':5,'six':6,'sept':7,'huit':8,'neuf':9,'dix':10};
+ if(/^\d{1,2}(?:[,.]\d+)?$/.test(v))return Number(v.replace(',','.'));
  if(words[v]!==undefined)return words[v];
- const m=v.match(/^(un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix)\\s+virgule\\s+(cinq|demi|demie)$/);
+ const m=v.match(/^(un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix)\s+virgule\s+(cinq)$/);
  if(m)return words[m[1]]+0.5;
  return NaN;
 }
@@ -71,11 +71,18 @@ function appreciation(){
 }
 function cleanSpokenValue(raw, step){
  let s=raw.trim();
- // Retire les mots de commande que la reconnaissance peut inclure dans la cellule.
- if(step===0)s=s.replace(/^\\s*(?:nom|non)\\s*/i,'');
- if(step===1)s=s.replace(/^\\s*pr[eé]nom\\s*/i,'');
- if(step===2)s=s.replace(/^\\s*date(?:\\s+de\\s+naissance)?\\s*/i,'');
+ if(step===0)s=s.replace(/^\s*(?:nom|non)\s*/i,'');
+ if(step===1)s=s.replace(/^\s*pr[eé]nom\s*/i,'');
+ if(step===2)s=s.replace(/^\s*date(?:\s+de\s+naissance)?\s*/i,'');
  return s.trim();
+}
+function focusNext(col){
+ const input=rows[currentRow].cells[col].querySelector('input');
+ if(!input)return;
+ requestAnimationFrame(()=>{
+   input.focus({preventScroll:true});
+   input.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'});
+ });
 }
 function handle(raw){
  const spoken=raw.trim(), t=norm(raw);
@@ -86,14 +93,14 @@ function handle(raw){
      status.textContent=voiceStep===0?'J’attends le nom de l’élève. Dis par exemple « Ahmed » ou « nom Ahmed ».':voiceStep===1?'J’attends le prénom. Dis par exemple « Mohamed » ou « prénom Mohamed ».':'J’attends la date de naissance. Dis par exemple « 12/03/2015 ».';
      return;
    }
-   if(voiceStep===0){setCell(0,value);voiceStep=1;rows[currentRow].cells[1].querySelector('input').focus();status.textContent='Nom enregistré : '+value+'. Le curseur passe au prénom. Dicte maintenant le prénom.';return;}
-   if(voiceStep===1){setCell(1,value);voiceStep=2;rows[currentRow].cells[2].querySelector('input').focus();status.textContent='Prénom enregistré : '+value+'. Le curseur passe à la date de naissance.';return;}
-   setCell(2,value);voiceStep=3;rows[currentRow].cells[3].querySelector('input').focus();status.textContent='Date enregistrée. Le curseur passe à la production orale. Dicte ensuite les quatre notes dans l’ordre.';return;
+   if(voiceStep===0){setCell(0,value);voiceStep=1;focusNext(1);status.textContent='Nom enregistré : '+value+'. Le curseur passe au prénom. Dicte maintenant le prénom.';return;}
+   if(voiceStep===1){setCell(1,value);voiceStep=2;focusNext(2);status.textContent='Prénom enregistré : '+value+'. Le curseur passe à la date de naissance.';return;}
+   setCell(2,value);voiceStep=3;focusNext(3);status.textContent='Date enregistrée. Le curseur passe à la production orale. Dicte ensuite les quatre notes dans l’ordre.';return;
  }
  const val=numberValue(t);
  if(!Number.isFinite(val)||val<0||val>10){status.textContent='Je n’ai pas reconnu la note. Dis seulement le nombre, par exemple « huit » ou « sept virgule cinq ». ';return;}
  const col=voiceStep, labels={3:'Lecture',4:'Production écrite',5:'Composition',6:'Terminé'};
- setCell(col,val);voiceStep++;if(voiceStep<=6)rows[currentRow].cells[voiceStep].querySelector('input').focus();
+ setCell(col,val);voiceStep++;if(voiceStep<=6)focusNext(voiceStep);
  if(voiceStep<=6)status.textContent='Note enregistrée : '+val+'/10. Dicte : '+labels[voiceStep]+'.';
  if(voiceStep===7){appreciation();status.textContent='Les quatre notes sont enregistrées. Appréciation calculée automatiquement. Appuie sur « Élève suivant ». ';}
 }

@@ -35,21 +35,26 @@ const body=document.querySelector('#grid tbody');
 for(let i=0;i<30;i++){let tr=document.createElement('tr');['Nom','Prénom','Date','Oral','Lecture','Écrit','Composition','Appréciation'].forEach((x,j)=>{let td=document.createElement('td'),inp=document.createElement('input');inp.setAttribute('aria-label',x);if(j===2)inp.placeholder='JJ/MM/AAAA';if(j>=3&&j<=6){inp.type='number';inp.min=0;inp.max=10;inp.step='0.5'}td.appendChild(inp);tr.appendChild(td)});body.appendChild(tr)}
 const status=document.querySelector('#status');
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-let rec=null, listening=false, currentRow=0, restarting=false, voiceStep=0, pendingLang=null;
+let rec=null, listening=false, currentRow=0, restarting=false, voiceStep=0, pendingLang=null, correctionMode=false;
 const rows=[...body.rows];
-// Quand l'utilisateur clique sur une case pour la corriger, la dictée reprend
-// exactement dans cette case et avec la bonne langue.
+// En mode correction, on arrête d'abord la dictée et on ne modifie qu'une seule case.
 rows.forEach((row,rowIndex)=>{
   [...row.cells].forEach((cell,colIndex)=>{
     const input=cell.querySelector('input');
     input.addEventListener('click',()=>{
       if(colIndex>6)return;
+      if(listening){
+        listening=false;
+        try{rec.stop();}catch(e){}
+        document.querySelector('#start').textContent='🎤 Démarrer la dictée';
+      }
       currentRow=rowIndex;
       voiceStep=colIndex;
+      correctionMode=true;
+      if(rec)rec.lang=colIndex<=1?'ar-SA':'fr-FR';
       showCurrent();
-      switchLanguage(colIndex<=1?'ar-SA':'fr-FR');
       const labels=['nom','prénom','date de naissance','production orale','lecture','production écrite','note de la composition'];
-      status.textContent='Correction : '+labels[colIndex]+' de l’élève '+(currentRow+1)+'. Dicte la valeur à corriger.';
+      status.textContent='Correction : '+labels[colIndex]+' de l’élève '+(currentRow+1)+'. Clique sur « Démarrer la dictée », puis dicte uniquement la nouvelle valeur. Le micro s’arrêtera après cette correction.';
     });
   });
 });
@@ -142,6 +147,29 @@ function focusNext(col){
 function handle(raw){
  const spoken=raw.trim(), t=norm(raw);
  if(!spoken)return;
+ if(correctionMode){
+   const col=voiceStep;
+   let value;
+   if(col===0||col===1)value=cleanSpokenValue(spoken,col);
+   else if(col===2)value=formatBirthDate(cleanSpokenValue(spoken,2));
+   else{
+     value=numberValue(t);
+     if(!Number.isFinite(value)||value<0||value>10){
+       status.textContent='Je n’ai pas reconnu la note. Réessaie en disant uniquement un nombre.';
+       return;
+     }
+   }
+   if(value!==undefined && value!==''){
+     setCell(col,value);
+     if(col===6)appreciation();
+     correctionMode=false;
+     listening=false;
+     try{rec.stop();}catch(e){}
+     document.querySelector('#start').textContent='🎤 Démarrer la dictée';
+     status.textContent='Correction enregistrée pour l’élève '+(currentRow+1)+'. Dictée arrêtée : aucune autre case ne sera remplie.';
+   }
+   return;
+ }
  if(voiceStep<=2){
    const value=cleanSpokenValue(spoken,voiceStep);
    if(!value){

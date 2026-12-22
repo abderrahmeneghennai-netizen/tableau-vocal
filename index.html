@@ -50,8 +50,9 @@ function setCell(col,value){
 }
 function numberValue(s){
  const words={'zero':0,'zéro':0,'un':1,'une':1,'deux':2,'trois':3,'quatre':4,'cinq':5,'six':6,'sept':7,'huit':8,'neuf':9,'dix':10,'demi':0.5,'demie':0.5};
- const v=norm(s).replace('virgule','.');
- if(/^\d{1,2}(?:[,.]\d+)?$/.test(v))return Number(v.replace(',','.'));
+ const raw=String(s).trim().toLocaleLowerCase('fr-FR');
+ const v=norm(raw).replace(/\s+/g,' ');
+ if(/^\d{1,2}(?:[,.]\d+)?$/.test(raw))return Number(raw.replace(',','.'));
  if(words[v]!==undefined)return words[v];
  const m=v.match(/^(dix|neuf|huit|sept|six|cinq|quatre|trois|deux|un|une|zero|zéro)\s+(?:virgule\s+)?(demi|demie|cinq)$/);
  if(m)return words[m[1]]+(m[2]==='cinq'?0.5:0.5);

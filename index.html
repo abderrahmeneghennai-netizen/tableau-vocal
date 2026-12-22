@@ -21,8 +21,8 @@ td:nth-child(3) input{min-width:135px}td:last-child input{min-width:180px}
 <body>
 <h1>Tableau vocal des élèves</h1>
 <div class="top">
-<p>Dicte une commande comme : « Benali Ahmed, production orale 8 » ou « Benali Ahmed, lecture 7,5 ».</p>
-<button id="start">🎤 Commencer à dicter</button><button id="stop">Arrêter</button>
+<p>Remplis toutes les cases d’un élève, puis appuie sur « Élève suivant » pour passer au prochain. Tu peux dicter : « nom Benali », « prénom Ahmed », « date de naissance 12/03/2015 », « production orale 8 », « lecture 7,5 », « production écrite 9 », « composition 8 », « appréciation très bien ».</p>
+<button id="start">🎤 Démarrer la dictée</button><button id="stop">Arrêter la dictée</button><button id="next">Élève suivant</button>
 <button id="csv">Télécharger le tableau (CSV Excel)</button>
 <div id="status">Microphone non démarré.</div>
 <p class="small">La saisie vocale dépend de la compatibilité du navigateur et fonctionne généralement mieux avec Chrome/Edge sur une page HTTPS. Autorise le microphone.</p>
@@ -35,30 +35,74 @@ const body=document.querySelector('#grid tbody');
 for(let i=0;i<30;i++){let tr=document.createElement('tr');['Nom','Prénom','Date','Oral','Lecture','Écrit','Composition','Appréciation'].forEach((x,j)=>{let td=document.createElement('td'),inp=document.createElement('input');inp.setAttribute('aria-label',x);if(j===2)inp.placeholder='JJ/MM/AAAA';if(j>=3&&j<=6){inp.type='number';inp.min=0;inp.max=10;inp.step='0.5'}td.appendChild(inp);tr.appendChild(td)});body.appendChild(tr)}
 const status=document.querySelector('#status');
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-let rec=null;
+let rec=null, listening=false, currentRow=0, restarting=false;
+const rows=[...body.rows];
 function norm(s){return s.toLocaleLowerCase('fr-FR').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim()}
+function showCurrent(){
+ rows.forEach((r,i)=>r.style.outline=i===currentRow?'2px solid #e5bd68':'');
+ status.textContent='Élève '+(currentRow+1)+' sur '+rows.length+' : remplis ses cases.';
+}
+function nextStudent(){
+ if(currentRow<rows.length-1){currentRow++;showCurrent();}
+ else{status.textContent='Le tableau est complet : les 30 élèves sont remplis.';}
+}
+function setCell(col,value){
+ rows[currentRow].cells[col].querySelector('input').value=value;
+}
 function handle(s){
- const t=norm(s); const match=t.match(/(production orale|oral|lecture|production ecrite|ecrit|composition)\s*(?:note\s*)?([0-9]{1,2}(?:[,.][0-9]+)?)/);
- if(!match){status.textContent='Entendu : « '+s+' ». Ajoute le nom, puis la matière et la note.';return}
- const name=t.slice(0,match.index).trim();
- const labels={'production orale':3,'oral':3,'lecture':4,'production ecrite':5,'ecrit':5,'composition':6};
- let row=[...body.rows].find(r=>{let n=norm(r.cells[0].querySelector('input').value+' '+r.cells[1].querySelector('input').value);return name && n && (n.includes(name)||name.includes(n))});
- if(!row){row=[...body.rows].find(r=>r.cells[0].querySelector('input').value||r.cells[1].querySelector('input').value); }
- if(!row){status.textContent='Aucune ligne disponible.';return}
- const val=Number(match[2].replace(',','.'));
- if(val>10){status.textContent='La note doit être entre 0 et 10.';return}
- row.cells[labels[match[1]]].querySelector('input').value=val;
- status.textContent='Note enregistrée : '+s;
+ const t=norm(s);
+ let m;
+ if((m=t.match(/^(?:nom)\s+(.+)$/))){setCell(0,m[1].trim());status.textContent='Nom enregistré : '+m[1];return;}
+ if((m=t.match(/^(?:prenom|prénom)\s+(.+)$/))){setCell(1,m[1].trim());status.textContent='Prénom enregistré : '+m[1];return;}
+ if((m=t.match(/^(?:date de naissance|date)\s+(.+)$/))){setCell(2,m[1].trim());status.textContent='Date enregistrée : '+m[1];return;}
+ if((m=t.match(/^(?:appreciation|appréciation)\s+(.+)$/))){setCell(7,m[1].trim());status.textContent='Appréciation enregistrée.';return;}
+ if(/^(?:eleve suivant|élève suivant|suivant)$/.test(t)){nextStudent();return;}
+ const match=t.match(/(production orale|oral|lecture|production ecrite|ecrit|composition)\s*(?:note\s*)?([0-9]{1,2}(?:[,.][0-9]+)?)/);
+ if(match){
+   const cols={'production orale':3,'oral':3,'lecture':4,'production ecrite':5,'ecrit':5,'composition':6};
+   const val=Number(match[2].replace(',','.'));
+   if(val<0||val>10){status.textContent='La note doit être comprise entre 0 et 10.';return;}
+   setCell(cols[match[1]],val);
+   status.textContent='Note enregistrée : '+match[1]+' '+val+'/10.';
+   return;
+ }
+ status.textContent='Je n’ai pas compris : « '+s+' ». Dicte une case, par exemple « lecture 8 ».';
 }
-if(!SR){status.textContent='La reconnaissance vocale n’est pas disponible dans ce navigateur. Essaie Google Chrome.'}
-else{
- rec=new SR();rec.lang='fr-FR';rec.continuous=true;rec.interimResults=false;
- rec.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++)if(e.results[i].isFinal)handle(e.results[i][0].transcript)};
- rec.onerror=e=>status.textContent='Microphone : '+e.error+'. Vérifie l’autorisation.';
- rec.onend=()=>{if(status.textContent==='Écoute en cours…')status.textContent='Écoute arrêtée.'};
+function stopListening(){
+ listening=false;
+ if(rec){try{rec.stop();}catch(e){}}
+ document.querySelector('#start').textContent='🎤 Démarrer la dictée';
+ status.textContent='Dictée arrêtée. Élève en cours : '+(currentRow+1)+'.';
 }
-document.querySelector('#start').onclick=()=>{if(rec){rec.start();status.textContent='Écoute en cours…'}};
-document.querySelector('#stop').onclick=()=>{if(rec)rec.stop()};
+if(!SR){
+ status.textContent='La dictée vocale n’est pas disponible ici. Ouvre la page avec Google Chrome et autorise le microphone.';
+}else{
+ rec=new SR();
+ rec.lang='fr-FR';rec.continuous=true;rec.interimResults=false;rec.maxAlternatives=1;
+ rec.onstart=()=>{restarting=false;status.textContent='Micro activé : dicte les cases de l’élève '+(currentRow+1)+'.';document.querySelector('#start').textContent='🎤 Dictée en cours';};
+ rec.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++)if(e.results[i].isFinal)handle(e.results[i][0].transcript);};
+ rec.onerror=e=>{
+   if(e.error==='not-allowed'||e.error==='service-not-allowed'){listening=false;document.querySelector('#start').textContent='🎤 Démarrer la dictée';status.textContent='Micro refusé. Autorise le microphone dans les paramètres du navigateur.';}
+   else if(e.error==='no-speech'){status.textContent='Je n’ai rien entendu. Parle près du micro ou redémarre la dictée.';}
+   else{status.textContent='Problème de microphone : '+e.error+'.';}
+ };
+ rec.onend=()=>{
+   if(listening&&!restarting){
+     restarting=true;
+     setTimeout(()=>{if(listening){try{rec.start();}catch(e){restarting=false;}}},350);
+   }else if(!listening){document.querySelector('#start').textContent='🎤 Démarrer la dictée';}
+ };
+}
+document.querySelector('#start').onclick=()=>{
+ if(!rec){status.textContent='Reconnaissance vocale non disponible dans ce navigateur.';return;}
+ if(listening)return;
+ listening=true;
+ try{rec.start();status.textContent='Activation du microphone…';}
+ catch(e){listening=false;status.textContent='Le micro est déjà actif ou bloqué. Appuie sur Arrêter, puis réessaie.';}
+};
+document.querySelector('#stop').onclick=stopListening;
+document.querySelector('#next').onclick=nextStudent;
+showCurrent();
 document.querySelector('#csv').onclick=()=>{
  const rows=[...document.querySelectorAll('#grid tr')].map(r=>[...r.querySelectorAll('th,input')].map(x=>'"'+(x.value??x.textContent).replace(/"/g,'""')+'"').join(';'));
  const blob=new Blob(['\ufeff'+rows.join('\r\n')],{type:'text/csv;charset=utf-8'});

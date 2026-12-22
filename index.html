@@ -69,6 +69,16 @@ function numberValue(s){
  }
  return NaN;
 }
+function formatBirthDate(raw){
+ const parts=String(raw).match(/\\d+/g);
+ if(!parts||parts.length<3)return String(raw).trim();
+ let day=parts[0],month=parts[1],year=parts[2];
+ if(day.length>2||month.length>2)return String(raw).trim();
+ day=day.padStart(2,'0');month=month.padStart(2,'0');
+ if(year.length===2){const y=Number(year);year=String(y>=30?1900+y:2000+y);}
+ else if(year.length===1)return String(raw).trim();
+ return day+'/'+month+'/'+year;
+}
 function appreciation(){
  const note=Number(rows[currentRow].cells[6].querySelector('input').value);
  if(!Number.isFinite(note))return;
@@ -101,7 +111,7 @@ function handle(raw){
    }
    if(voiceStep===0){setCell(0,value);voiceStep=1;focusNext(1);if(rec&&listening){rec.lang='ar-SA';try{rec.stop();}catch(e){}}status.textContent='Nom enregistré : '+value+'. La reconnaissance reste en arabe. Dicte maintenant le prénom.';return;}
    if(voiceStep===1){setCell(1,value);voiceStep=2;focusNext(2);if(rec&&listening){rec.lang='fr-FR';try{rec.stop();}catch(e){}}status.textContent='Prénom enregistré : '+value+'. Passage au français pour la date et les notes.';return;}
-   setCell(2,value);voiceStep=3;focusNext(3);status.textContent='Date enregistrée. Le curseur passe à la production orale. Dicte ensuite les quatre notes dans l’ordre.';return;
+   const formattedDate=formatBirthDate(value);setCell(2,formattedDate);voiceStep=3;focusNext(3);status.textContent='Date enregistrée : '+formattedDate+'. Le curseur passe à la production orale. Dicte ensuite les quatre notes dans l’ordre.';return;
  }
  const val=numberValue(t);
  if(!Number.isFinite(val)||val<0||val>10){status.textContent='Je n’ai pas reconnu la note. Le navigateur a entendu : « '+spoken+' ». Réessaie en disant uniquement un nombre.';return;}

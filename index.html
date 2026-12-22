@@ -35,7 +35,7 @@ const body=document.querySelector('#grid tbody');
 for(let i=0;i<30;i++){let tr=document.createElement('tr');['Nom','Prénom','Date','Oral','Lecture','Écrit','Composition','Appréciation'].forEach((x,j)=>{let td=document.createElement('td'),inp=document.createElement('input');inp.setAttribute('aria-label',x);if(j===2)inp.placeholder='JJ/MM/AAAA';if(j>=3&&j<=6){inp.type='number';inp.min=0;inp.max=10;inp.step='0.5'}td.appendChild(inp);tr.appendChild(td)});body.appendChild(tr)}
 const status=document.querySelector('#status');
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-let rec=null, listening=false, currentRow=0, restarting=false, voiceStep=0;
+let rec=null, listening=false, currentRow=0, restarting=false, voiceStep=0, pendingLang=null;
 const rows=[...body.rows];
 function norm(s){return s.toLocaleLowerCase('fr-FR').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[.,;:!?]/g,' ').replace(/\s+/g,' ').trim()}
 function showCurrent(){
@@ -43,8 +43,14 @@ function showCurrent(){
  const target=rows[currentRow]?.cells[voiceStep<=2?voiceStep:Math.min(voiceStep,6)]?.querySelector('input');
  if(target) target.focus();
 }
+function switchLanguage(lang){
+ if(!rec)return;
+ pendingLang=lang;
+ if(listening){try{rec.stop();}catch(e){}}
+ else{rec.lang=lang;pendingLang=null;}
+}
 function nextStudent(){
- if(currentRow<rows.length-1){currentRow++;voiceStep=0;showCurrent();if(rec&&listening){rec.lang='ar-SA';try{rec.stop();}catch(e){}}status.textContent='Élève '+(currentRow+1)+' : dicte le nom et le prénom en arabe, puis la date en français.';}
+ if(currentRow<rows.length-1){currentRow++;voiceStep=0;showCurrent();switchLanguage('ar-SA');status.textContent='Élève '+(currentRow+1)+' : dicte le nom et le prénom en arabe, puis la date en français.';}
  else status.textContent='Les 30 lignes sont atteintes.';
 }
 function setCell(col,value){
@@ -109,8 +115,8 @@ function handle(raw){
      status.textContent=voiceStep===0?'J’attends le nom de l’élève. Dis par exemple « Ahmed » ou « nom Ahmed ».':voiceStep===1?'J’attends le prénom. Dis par exemple « Mohamed » ou « prénom Mohamed ».':'J’attends la date de naissance. Dis par exemple « 12/03/2015 ».';
      return;
    }
-   if(voiceStep===0){setCell(0,value);voiceStep=1;focusNext(1);if(rec&&listening){rec.lang='ar-SA';try{rec.stop();}catch(e){}}status.textContent='Nom enregistré : '+value+'. La reconnaissance reste en arabe. Dicte maintenant le prénom.';return;}
-   if(voiceStep===1){setCell(1,value);voiceStep=2;focusNext(2);if(rec&&listening){rec.lang='fr-FR';try{rec.stop();}catch(e){}}status.textContent='Prénom enregistré : '+value+'. Passage au français pour la date et les notes.';return;}
+   if(voiceStep===0){setCell(0,value);voiceStep=1;focusNext(1);switchLanguage('ar-SA');status.textContent='Nom enregistré : '+value+'. La reconnaissance reste en arabe. Dicte maintenant le prénom.';return;}
+   if(voiceStep===1){setCell(1,value);voiceStep=2;focusNext(2);switchLanguage('fr-FR');status.textContent='Prénom enregistré : '+value+'. Passage au français pour la date et les notes.';return;}
    const formattedDate=formatBirthDate(value);setCell(2,formattedDate);voiceStep=3;focusNext(3);status.textContent='Date enregistrée : '+formattedDate+'. Le curseur passe à la production orale. Dicte ensuite les quatre notes dans l’ordre.';return;
  }
  const val=numberValue(t);
@@ -140,6 +146,7 @@ if(!SR){
      if(e.results[i].isFinal){
        let best=e.results[i][0].transcript;
        handle(best);
+       break;
      }
    }
  };
@@ -149,6 +156,7 @@ if(!SR){
    else{status.textContent='Erreur du microphone : '+e.error+'.';}
  };
  rec.onend=()=>{
+   if(pendingLang){rec.lang=pendingLang;pendingLang=null;}
    if(listening&&!restarting){
      restarting=true;
      setTimeout(()=>{if(listening){try{rec.start();}catch(e){restarting=false;}}},500);

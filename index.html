@@ -99,7 +99,7 @@ function handle(raw){
      status.textContent=voiceStep===0?'J’attends le nom de l’élève. Dis par exemple « Ahmed » ou « nom Ahmed ».':voiceStep===1?'J’attends le prénom. Dis par exemple « Mohamed » ou « prénom Mohamed ».':'J’attends la date de naissance. Dis par exemple « 12/03/2015 ».';
      return;
    }
-   if(voiceStep===0){setCell(0,value);voiceStep=1;focusNext(1);status.textContent='Nom enregistré : '+value+'. Le curseur passe au prénom. Dicte maintenant le prénom.';return;}
+   if(voiceStep===0){setCell(0,value);voiceStep=1;focusNext(1);if(rec&&listening){rec.lang='ar-SA';try{rec.stop();}catch(e){}}status.textContent='Nom enregistré : '+value+'. La reconnaissance reste en arabe. Dicte maintenant le prénom.';return;}
    if(voiceStep===1){setCell(1,value);voiceStep=2;focusNext(2);if(rec&&listening){rec.lang='fr-FR';try{rec.stop();}catch(e){}}status.textContent='Prénom enregistré : '+value+'. Passage au français pour la date et les notes.';return;}
    setCell(2,value);voiceStep=3;focusNext(3);status.textContent='Date enregistrée. Le curseur passe à la production orale. Dicte ensuite les quatre notes dans l’ordre.';return;
  }

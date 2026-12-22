@@ -54,15 +54,15 @@ function setCell(col,value){
  input.dispatchEvent(new Event('input',{bubbles:true}));
 }
 function numberValue(s){
- const v=norm(s);
+ const v=s.toLocaleLowerCase('fr-FR').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').trim();
  const digits=v.match(/(?:^|\\s)(10|[0-9](?:[,.][0-9]+)?)(?:\\s|$)/);
  if(digits)return Number(digits[1].replace(',','.'));
  const words={'zero':0,'un':1,'une':1,'deux':2,'trois':3,'quatre':4,'cinq':5,'six':6,'sept':7,'huit':8,'neuf':9,'dix':10};
- const tokens=v.split(' ');
+ const tokens=v.replace(/[.,;:!?]/g,' ').split(/\\s+/);
  for(let i=0;i<tokens.length;i++){
    if(words[tokens[i]]!==undefined){
      let n=words[tokens[i]];
-     if(tokens[i+1]==='virgule' && (tokens[i+2]==='cinq'||tokens[i+2]==='demi'||tokens[i+2]==='demie')) n+=0.5;
+     if(tokens[i+1]==='virgule' && words[tokens[i+2]]!==undefined) n+=words[tokens[i+2]]/10;
      else if(tokens[i+1]==='et' && (tokens[i+2]==='demi'||tokens[i+2]==='demie')) n+=0.5;
      return n;
    }
@@ -106,7 +106,7 @@ function handle(raw){
  }
  const val=numberValue(t);
  if(!Number.isFinite(val)||val<0||val>10){status.textContent='Je n’ai pas reconnu la note. Dis seulement le nombre, par exemple « huit » ou « sept virgule cinq ». ';return;}
- const col=voiceStep, labels={3:'Lecture',4:'Production écrite',5:'Composition',6:'Terminé'};
+ const col=voiceStep, labels={4:'Lecture',5:'Production écrite',6:'Note de la composition'};
  setCell(col,val);voiceStep++;if(voiceStep<=6)focusNext(voiceStep);
  if(voiceStep<=6)status.textContent='Note enregistrée : '+val+'/10. Dicte : '+labels[voiceStep]+'.';
  if(voiceStep===7){appreciation();status.textContent='Les quatre notes sont enregistrées. Appréciation calculée automatiquement. Appuie sur « Élève suivant ». ';}

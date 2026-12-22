@@ -54,11 +54,11 @@ function setCell(col,value){
  input.dispatchEvent(new Event('input',{bubbles:true}));
 }
 function numberValue(s){
- const v=s.toLocaleLowerCase('fr-FR').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').trim();
- const digits=v.match(/(?:^|\s)(10|[0-9](?:[,.][0-9]+)?)(?:\s|$)/);
- if(digits)return Number(digits[1].replace(',','.'));
+ const v=String(s).toLocaleLowerCase('fr-FR').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[.,;:!?]/g,' ').trim();
+ const digitMatch=v.match(/\b(10|[0-9](?:[,.][0-9]+)?)\b/);
+ if(digitMatch)return Number(digitMatch[1].replace(',','.'));
  const words={'zero':0,'un':1,'une':1,'deux':2,'trois':3,'quatre':4,'cinq':5,'six':6,'sept':7,'huit':8,'neuf':9,'dix':10};
- const tokens=v.replace(/[.,;:!?]/g,' ').split(/\s+/);
+ const tokens=v.split(/\s+/);
  for(let i=0;i<tokens.length;i++){
    if(words[tokens[i]]!==undefined){
      let n=words[tokens[i]];

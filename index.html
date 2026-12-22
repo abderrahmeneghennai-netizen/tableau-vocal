@@ -35,7 +35,7 @@ const body=document.querySelector('#grid tbody');
 for(let i=0;i<30;i++){let tr=document.createElement('tr');['Nom','Prénom','Date','Oral','Lecture','Écrit','Composition','Appréciation'].forEach((x,j)=>{let td=document.createElement('td'),inp=document.createElement('input');inp.setAttribute('aria-label',x);if(j===2)inp.placeholder='JJ/MM/AAAA';if(j>=3&&j<=6){inp.type='number';inp.min=0;inp.max=10;inp.step='0.5'}td.appendChild(inp);tr.appendChild(td)});body.appendChild(tr)}
 const status=document.querySelector('#status');
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-let rec=null, listening=false, currentRow=0, restarting=false, voiceStep=0, pendingLang=null, correctionMode=false;
+let rec=null, listening=false, currentRow=0, restarting=false, voiceStep=0, pendingLang=null, correctionMode=false, correctionLocked=false;
 const rows=[...body.rows];
 // En mode correction, on arrête d'abord la dictée et on ne modifie qu'une seule case.
 rows.forEach((row,rowIndex)=>{
@@ -51,6 +51,7 @@ rows.forEach((row,rowIndex)=>{
       currentRow=rowIndex;
       voiceStep=colIndex;
       correctionMode=true;
+      correctionLocked=false;
       if(rec)rec.lang=colIndex<=1?'ar-SA':'fr-FR';
       showCurrent();
       const labels=['nom','prénom','date de naissance','production orale','lecture','production écrite','note de la composition'];
@@ -163,6 +164,7 @@ function handle(raw){
      setCell(col,value);
      if(col===6)appreciation();
      correctionMode=false;
+     correctionLocked=true;
      listening=false;
      try{rec.stop();}catch(e){}
      document.querySelector('#start').textContent='🎤 Démarrer la dictée';
@@ -203,6 +205,7 @@ if(!SR){
  rec=new SR();rec.lang='ar-SA';rec.continuous=true;rec.interimResults=false;rec.maxAlternatives=3;
  rec.onstart=()=>{restarting=false;status.textContent='Micro actif : parle maintenant pour remplir l’élève '+(currentRow+1)+'.';document.querySelector('#start').textContent='🎤 Dictée en cours';};
  rec.onresult=e=>{
+   if(correctionLocked)return;
    for(let i=e.resultIndex;i<e.results.length;i++){
      if(e.results[i].isFinal){
        let best=e.results[i][0].transcript;

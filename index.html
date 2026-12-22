@@ -70,10 +70,9 @@ function numberValue(s){
  return NaN;
 }
 function appreciation(){
- const vals=[3,4,5,6].map(c=>Number(rows[currentRow].cells[c].querySelector('input').value));
- if(vals.some(v=>!Number.isFinite(v)))return;
- const avg=vals.reduce((a,b)=>a+b,0)/4;
- const label=avg>=9?'Excellent':avg>=8?'Très bien':avg>=6?'Bien':avg>=5?'Assez bien':'À renforcer';
+ const note=Number(rows[currentRow].cells[6].querySelector('input').value);
+ if(!Number.isFinite(note))return;
+ const label=note>=9?'Excellent':note>=8?'Très bien':note>=6?'Bien':note>=5?'Assez bien':'À renforcer';
  setCell(7,label);
 }
 function cleanSpokenValue(raw, step){

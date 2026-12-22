@@ -35,54 +35,47 @@ const body=document.querySelector('#grid tbody');
 for(let i=0;i<30;i++){let tr=document.createElement('tr');['Nom','Prénom','Date','Oral','Lecture','Écrit','Composition','Appréciation'].forEach((x,j)=>{let td=document.createElement('td'),inp=document.createElement('input');inp.setAttribute('aria-label',x);if(j===2)inp.placeholder='JJ/MM/AAAA';if(j>=3&&j<=6){inp.type='number';inp.min=0;inp.max=10;inp.step='0.5'}td.appendChild(inp);tr.appendChild(td)});body.appendChild(tr)}
 const status=document.querySelector('#status');
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-let rec=null, listening=false, currentRow=0, restarting=false;
+let rec=null, listening=false, currentRow=0, restarting=false, voiceStep=0;
 const rows=[...body.rows];
 function norm(s){return s.toLocaleLowerCase('fr-FR').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[.,;:!?]/g,' ').replace(/\s+/g,' ').trim()}
 function showCurrent(){
  rows.forEach((r,i)=>r.style.outline=i===currentRow?'2px solid #e5bd68':'');
 }
 function nextStudent(){
- if(currentRow<rows.length-1){currentRow++;showCurrent();status.textContent='Élève '+(currentRow+1)+' : prêt à remplir.';}
+ if(currentRow<rows.length-1){currentRow++;voiceStep=0;showCurrent();status.textContent='Élève '+(currentRow+1)+' : dicte le nom, le prénom, puis la date de naissance.';}
  else status.textContent='Les 30 lignes sont atteintes.';
 }
 function setCell(col,value){
  rows[currentRow].cells[col].querySelector('input').value=value;
 }
 function numberValue(s){
+ const v=norm(s).replace(/^(?:est|de|a|à)\\s+/,'').trim();
  const words={'zero':0,'zéro':0,'un':1,'une':1,'deux':2,'trois':3,'quatre':4,'cinq':5,'six':6,'sept':7,'huit':8,'neuf':9,'dix':10,'demi':0.5,'demie':0.5};
- const raw=String(s).trim().toLocaleLowerCase('fr-FR');
- const v=norm(raw).replace(/\s+/g,' ');
- if(/^\d{1,2}(?:[,.]\d+)?$/.test(raw))return Number(raw.replace(',','.'));
+ if(/^\\d{1,2}(?:[,.]\\d+)?$/.test(v))return Number(v.replace(',','.'));
  if(words[v]!==undefined)return words[v];
- const m=v.match(/^(dix|neuf|huit|sept|six|cinq|quatre|trois|deux|un|une|zero|zéro)\s+(?:virgule\s+)?(demi|demie|cinq)$/);
- if(m)return words[m[1]]+(m[2]==='cinq'?0.5:0.5);
+ const m=v.match(/^(un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix)\\s+virgule\\s+(cinq|demi|demie)$/);
+ if(m)return words[m[1]]+0.5;
  return NaN;
+}
+function appreciation(){
+ const vals=[3,4,5,6].map(c=>Number(rows[currentRow].cells[c].querySelector('input').value));
+ if(vals.some(v=>!Number.isFinite(v)))return;
+ const avg=vals.reduce((a,b)=>a+b,0)/4;
+ const label=avg>=9?'Excellent':avg>=8?'Très bien':avg>=6?'Bien':avg>=5?'Assez bien':'À renforcer';
+ setCell(7,label);
 }
 function handle(raw){
  const spoken=raw.trim(), t=norm(raw);
- status.textContent='Entendu : « '+spoken+' ».';
- let m;
- if((m=t.match(/^(?:nom)\s+(.+)$/))){setCell(0,m[1]);status.textContent='Nom rempli : '+m[1];return;}
- if((m=t.match(/^(?:prenom)\s+(.+)$/))){setCell(1,m[1]);status.textContent='Prénom rempli : '+m[1];return;}
- if((m=t.match(/^(?:date de naissance|date)\s+(.+)$/))){setCell(2,m[1]);status.textContent='Date remplie : '+m[1];return;}
- if((m=t.match(/^(?:appreciation)\s+(.+)$/))){setCell(7,m[1]);status.textContent='Appréciation remplie.';return;}
- if(/^(?:eleve suivant|suivant)$/.test(t)){nextStudent();return;}
- const subject= t.match(/(production orale|oral|lecture|production ecrite|ecrit|composition)\s+(?:note\s+)?(.+)$/);
- if(subject){
-   const aliases={'production orale':3,'oral':3,'lecture':4,'production ecrite':5,'ecrit':5,'composition':6};
-   const col=aliases[subject[1]], val=numberValue(subject[2]);
-   if(Number.isFinite(val)&&val>=0&&val<=10){setCell(col,val);status.textContent='Note enregistrée : '+subject[1]+' '+val+'/10.';return;}
- }
- // Commande complète possible : « Benali Ahmed, production orale 8 »
- const full=t.match(/^(.+?)\s+(production orale|oral|lecture|production ecrite|ecrit|composition)\s+(.+)$/);
- if(full){
-   const parts=full[1].trim().split(' ');
-   if(parts.length>=2){setCell(0,parts.slice(0,-1).join(' '));setCell(1,parts[parts.length-1]);}
-   const aliases={'production orale':3,'oral':3,'lecture':4,'production ecrite':5,'ecrit':5,'composition':6};
-   const val=numberValue(full[3]);
-   if(Number.isFinite(val)&&val>=0&&val<=10){setCell(aliases[full[2]],val);status.textContent='Élève et note enregistrés : '+spoken;return;}
- }
- status.textContent='J’ai entendu « '+spoken+' », mais je ne reconnais pas la consigne. Dis par exemple : « nom Benali », « prénom Ahmed », « lecture huit ».';
+ if(!spoken)return;
+ if(voiceStep===0){setCell(0,spoken);voiceStep=1;status.textContent='Nom enregistré. Dicte maintenant le prénom.';return;}
+ if(voiceStep===1){setCell(1,spoken);voiceStep=2;status.textContent='Prénom enregistré. Dicte maintenant la date de naissance.';return;}
+ if(voiceStep===2){setCell(2,spoken);voiceStep=3;status.textContent='Date enregistrée. Dicte les notes dans l’ordre : oral, lecture, écrit, composition.';return;}
+ const val=numberValue(t);
+ if(!Number.isFinite(val)||val<0||val>10){status.textContent='Je n’ai pas reconnu la note. Répète simplement le nombre, par exemple « huit » ou « sept virgule cinq ». ';return;}
+ const col=voiceStep, labels={3:'Lecture',4:'Production écrite',5:'Composition',6:'Terminé'};
+ setCell(col,val);voiceStep++;
+ if(voiceStep<=6)status.textContent='Note enregistrée. Dicte : '+labels[voiceStep]+'.';
+ if(voiceStep===7){appreciation();status.textContent='Les quatre notes sont enregistrées. Appréciation calculée automatiquement. Appuie sur « Élève suivant ». ';}
 }
 function stopListening(){
  listening=false;

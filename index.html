@@ -108,7 +108,11 @@ function handle(raw){
  const col=voiceStep, labels={4:'Lecture',5:'Production écrite',6:'Note de la composition'};
  setCell(col,val);voiceStep++;if(voiceStep<=6)focusNext(voiceStep);
  if(voiceStep<=6)status.textContent='Note enregistrée : '+val+'/10. Dicte : '+labels[voiceStep]+'.';
- if(voiceStep===7){appreciation();status.textContent='Les quatre notes sont enregistrées. Appréciation calculée automatiquement. Appuie sur « Élève suivant ». ';}
+ if(voiceStep===7){
+   appreciation();
+   status.textContent='Élève '+(currentRow+1)+' terminé. Appréciation calculée. Passage automatique au prochain élève…';
+   setTimeout(()=>{nextStudent();},1800);
+ }
 }
 function stopListening(){
  listening=false;

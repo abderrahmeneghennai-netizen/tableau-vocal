@@ -105,7 +105,7 @@ function handle(raw){
    setCell(2,value);voiceStep=3;focusNext(3);status.textContent='Date enregistrée. Le curseur passe à la production orale. Dicte ensuite les quatre notes dans l’ordre.';return;
  }
  const val=numberValue(t);
- if(!Number.isFinite(val)||val<0||val>10){status.textContent='Je n’ai pas reconnu la note. Dis seulement le nombre, par exemple « huit » ou « sept virgule cinq ». ';return;}
+ if(!Number.isFinite(val)||val<0||val>10){status.textContent='Je n’ai pas reconnu la note. Le navigateur a entendu : « '+spoken+' ». Réessaie en disant uniquement un nombre.';return;}
  const col=voiceStep, labels={4:'Lecture',5:'Production écrite',6:'Note de la composition'};
  setCell(col,val);voiceStep++;if(voiceStep<=6)focusNext(voiceStep);
  if(voiceStep<=6)status.textContent='Note enregistrée : '+val+'/10. Dicte : '+labels[voiceStep]+'.';

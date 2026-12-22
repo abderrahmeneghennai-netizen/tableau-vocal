@@ -100,7 +100,7 @@ function handle(raw){
      return;
    }
    if(voiceStep===0){setCell(0,value);voiceStep=1;focusNext(1);status.textContent='Nom enregistré : '+value+'. Le curseur passe au prénom. Dicte maintenant le prénom.';return;}
-   if(voiceStep===1){setCell(1,value);voiceStep=2;focusNext(2);status.textContent='Prénom enregistré : '+value+'. Le curseur passe à la date de naissance.';return;}
+   if(voiceStep===1){setCell(1,value);voiceStep=2;focusNext(2);if(rec&&listening){rec.lang='fr-FR';try{rec.stop();}catch(e){}}status.textContent='Prénom enregistré : '+value+'. Passage au français pour la date et les notes.';return;}
    setCell(2,value);voiceStep=3;focusNext(3);status.textContent='Date enregistrée. Le curseur passe à la production orale. Dicte ensuite les quatre notes dans l’ordre.';return;
  }
  const val=numberValue(t);
@@ -111,7 +111,7 @@ function handle(raw){
  if(voiceStep===7){
    appreciation();
    status.textContent='Élève '+(currentRow+1)+' terminé. Appréciation calculée. Passage automatique au prochain élève…';
-   setTimeout(()=>{nextStudent();},1800);
+   setTimeout(()=>{nextStudent();},600);
  }
 }
 function stopListening(){
@@ -123,7 +123,7 @@ function stopListening(){
 if(!SR){
  status.textContent='Dictée vocale indisponible. Ouvre la page avec Google Chrome et autorise le microphone.';
 }else{
- rec=new SR();rec.lang='fr-FR';rec.continuous=true;rec.interimResults=false;rec.maxAlternatives=3;
+ rec=new SR();rec.lang='ar-DZ';rec.continuous=true;rec.interimResults=false;rec.maxAlternatives=3;
  rec.onstart=()=>{restarting=false;status.textContent='Micro actif : parle maintenant pour remplir l’élève '+(currentRow+1)+'.';document.querySelector('#start').textContent='🎤 Dictée en cours';};
  rec.onresult=e=>{
    for(let i=e.resultIndex;i<e.results.length;i++){
